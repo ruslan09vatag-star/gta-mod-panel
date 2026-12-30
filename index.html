@@ -1,370 +1,188 @@
 <!DOCTYPE html>
-<html lang="uk">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Панель модерації — UGTA</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-    body { background-color: #0b0e14; color: #c9d1d9; min-height: 100vh; padding: 15px; }
-    .main-container { max-width: 1200px; margin: 0 auto; }
+<html lang="uk"><head><meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=4efd1e21-a42f-4fe8-af39-bbbe386cd03f
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Панель модерації</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f8;--card:#fff;--bd:#d9dfec;--tx:#0f1426;--mut:#667089;--ac:#3b82f6;--ok:#0f9d6b;--bad:#dc2626;--hd:#e8ecf6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#121a30;--bd:#232d4a;--tx:#eef1fa;--mut:#8a94ad;--ok:#34d399;--bad:#f87171;--hd:#182140}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;margin-bottom:14px}
+h1{font-size:24px;margin:8px 0 14px}h2{font-size:17px;margin:0 0 10px}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.me{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;font-weight:600}
+.me img{width:26px;height:26px;border-radius:50%}
+.tag{font-size:12px;background:var(--hd);border:1px solid var(--bd);border-radius:8px;padding:1px 8px}
+.pill{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.pill[aria-current="true"]{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn.red{background:#dc2626}.btn.disc{background:#5865f2;width:100%}.btn.sm{padding:5px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.num{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock{font:600 30px ui-monospace,Consolas,monospace}
+.sv{display:inline-block;width:26px;height:30px;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:24px;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:480px}
+th{background:var(--hd);text-align:left;font-size:13px;color:var(--mut);padding:9px 10px}td{padding:10px;border-top:1px solid var(--bd)}
+.st{background:rgba(16,185,129,.18);color:var(--ok);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600}
+select,input{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:inherit}
+.login{max-width:420px;margin:8vh auto 0}.deny{border-color:var(--bad)}.rc{display:inline-flex;align-items:center;gap:8px;background:var(--hd);border:1px solid var(--bd);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}.rc i{width:12px;height:12px;border-radius:50%;flex:none}.rc b{font-weight:400}.who{display:flex;align-items:center;gap:10px}.av{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--hd);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none}
+</style></head>
+<body><div class="wrap" id="app"><p class="mut">Завантаження…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+const sb=supabase.createClient('https://pgloesjvsiegmlxdrkrq.supabase.co','sb_publishable_QWEFupkSzfcMNRknf2akXQ_EpyoAV0d');
+const RN=['','Moderator','Senior Moderator','ЗКТП','КТП'],BD=['','M','S.M','ЗКТП','КТП'];
+const TABS=[['cab','Кабінет',1],['dash','Панель керування',2],['usr','Користувачі',3],['set','Налаштування',4]];
+const SV={1:'#f97316',2:'#3b82f6',3:'#22c55e',4:'#eab308',5:'#ec4899',6:'#14b8a6',7:'#a855f7'};
+const RC=[null,{n:'Moderator Discord',c:'#e0783a',i:'✦',ic:'#e0783a'},{n:'Senior Moderator',c:'#5eead4',i:'❖',ic:'#34d399'},{n:'Заступник керівника тех підтримки',c:'#c46fd8',i:'♡',ic:'#f472b6'},{n:'Керівник Тех.Підтримки',c:'#e2c6ee',i:'♡',ic:'#f472b6'}];
+const chip=l=>{const r=RC[l];return r?`<span class="rc"><i style="background:${r.c}"></i>${r.n}<b style="color:${r.ic}">${r.i}</b></span>`:''};
+const $=document.getElementById('app');
+let P=null,tab='cab',cur=null,tick=null,base=0,rep='';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sbg=n=>`<span class="sv" style="background:${SV[n]}">0${n}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>`${pad(s/3600|0)}:${pad(s%3600/60|0)}:${pad(s%60)}`;
+const dur=r=>Math.max(0,Math.floor(((r.ended_at?new Date(r.ended_at):Date.now())-new Date(r.started_at))/1000));
+const hm=s=>`${s/3600|0} год. ${pad(s%3600/60|0)} хв.`;
+const tm=d=>new Date(d).toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'});
+const av=u=>u&&u.avatar_url?`<img class="av" src="${esc(u.avatar_url)}" alt="">`:`<span class="av">${esc(((u&&(u.game_nick||u.discord_name))||'?')[0].toUpperCase())}</span>`;
+let ch=null,lt=null,lv=null;
+async function live(){
+ if(!P||(tab!=='dash'&&tab!=='usr'))return;
+ const t=tab,b=document.getElementById('body');if(!b)return;
+ const h=await({dash,usr}[t])();
+ if(t===tab&&document.getElementById('body')===b)b.innerHTML=h;
+}
+function subscribe(){
+ if(ch||!P||P.role_level<2)return;
+ const kick=()=>{clearTimeout(lt);lt=setTimeout(live,300)};
+ ch=sb.channel('mod-live')
+  .on('postgres_changes',{event:'*',schema:'public',table:'shifts'},kick)
+  .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},kick)
+  .subscribe();
+ lv=setInterval(live,30000);
+}
+function unsub(){if(ch){sb.removeChannel(ch);ch=null}clearInterval(lv);lv=null}
+setInterval(()=>{document.querySelectorAll('[data-st]').forEach(e=>{e.textContent=fmt(Math.max(0,Math.floor((Date.now()-new Date(e.dataset.st))/1000)))})},1000);
 
-    .top-bar { display: flex; justify-content: space-between; align-items: center; background: #121721; border: 1px solid #1e2638; padding: 12px 16px; border-radius: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
-    
-    .user-profile-section { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
-    .user-info { display: flex; align-items: center; gap: 12px; }
-    .user-avatar { background: linear-gradient(135deg, #1f6feb, #1158c7); color: #fff; font-weight: 700; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 18px; flex-shrink: 0; box-shadow: 0 2px 10px rgba(31,111,235,0.3); background-size: cover; background-position: center; }
-    .user-details { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-    .user-name { font-weight: 600; color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-role-badge { background: #1f293d; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; border: 1px solid #30363d; display: inline-block; width: fit-content; }
-    
-    .settings-action-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: none; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-    .settings-action-btn:hover { background: #30363d; color: #fff; border-color: #8b949e; }
+function card(cls,h,p,btn){$.innerHTML=`<div class="card login ${cls}"><h1>${h}</h1><p class="mut">${p}</p>${btn}</div>`}
+function loginView(note){card('','Панель модерації',(note?note+' ':'')+'Увійдіть через Discord. Доступ мають лише учасники сервера з роллю модерації.','<button class="btn disc" data-a="login">Увійти через Discord</button>')}
+function denied(why){card('deny','Доступ заборонено',why,'<button class="btn" data-a="out">Зрозуміло</button>')}
+function nickView(){$.innerHTML=`<div class="card login"><h1>Перший вхід</h1><p class="mut">Вкажіть свій нік у грі.</p><p><input id="nick" maxlength="40" placeholder="Нік у грі" style="width:100%"></p><button class="btn" data-a="nick">Зберегти</button></div>`}
 
-    .admin-link-btn { background: #8957e5 !important; border-color: #8957e5 !important; color: #fff !important; display: none; }
-    .admin-link-btn:hover { background: #6e40c9 !important; }
-
-    .nav-links { display: flex; gap: 6px; align-items: center; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
-    .nav-btn { background: #161b22; border: 1px solid #30363d; color: #c9d1d9; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: none; transition: 0.2s; flex-grow: 1; text-align: center; }
-    .nav-btn:hover, .nav-btn.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
-    .logout-btn { background: #da3633 !important; border-color: #f85149 !important; flex-grow: 0 !important; width: 100%; }
-
-    h1 { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 15px; }
-    
-    .status-card { background: #121721; border: 1px solid #1e2638; padding: 18px; border-radius: 12px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
-    .status-text { font-size: 15px; font-weight: 500; text-align: center; }
-    .status-badge { font-weight: 700; }
-    .status-badge.off { color: #f85149; }
-    .status-badge.on { color: #3fb950; }
-
-    .action-btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; color: #fff; text-align: center; }
-    .btn-start { background-color: #238636; }
-    .btn-start:hover { background-color: #2ea043; }
-    .btn-end { background-color: #da3633; }
-    .btn-end:hover { background-color: #e5534b; }
-    .action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .stats-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 25px; }
-    .stat-box { background: #121721; border: 1px solid #1e2638; padding: 18px; border-radius: 12px; }
-    .stat-title { color: #8b949e; font-size: 13px; margin-bottom: 4px; }
-    .stat-date { color: #8b949e; font-size: 11px; margin-bottom: 8px; }
-    .stat-time { font-size: 24px; font-weight: 700; color: #fff; font-family: monospace; }
-
-    .section-title { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 12px; }
-    .history-list { display: flex; flex-direction: column; gap: 8px; }
-    .history-item { background: #121721; border: 1px solid #1e2638; padding: 12px 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; flex-wrap: wrap; gap: 5px; }
-    .history-date { color: #8b949e; font-size: 12px; }
-    .history-duration { font-weight: 600; color: #3fb950; font-family: monospace; }
-
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; padding: 15px; }
-    .modal-card { background: #121721; border: 1px solid #30363d; border-radius: 14px; padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 15px; }
-    .modal-title { color: #fff; font-size: 18px; font-weight: 700; }
-    .modal-input-group { display: flex; flex-direction: column; gap: 6px; }
-    .modal-label { font-size: 12px; color: #8b949e; font-weight: 500; }
-    .modal-input { background: #0b0e14; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 14px; outline: none; }
-    .modal-input:focus { border-color: #1f6feb; }
-    .modal-buttons { display: flex; gap: 10px; margin-top: 5px; }
-    .modal-btn { flex: 1; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; text-align: center; }
-    .btn-save { background: #238636; color: #fff; }
-    .btn-save:hover { background: #2ea043; }
-    .btn-cancel { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
-    .btn-cancel:hover { background: #30363d; }
-
-    @media(min-width: 768px) {
-      body { padding: 30px; }
-      .top-bar { padding: 14px 24px; flex-wrap: nowrap; }
-      .nav-links { width: auto; flex-wrap: nowrap; }
-      .nav-btn { width: auto; flex-grow: 0; }
-      .logout-btn { width: auto; }
-      h1 { font-size: 26px; }
-      .status-card { flex-direction: row; justify-content: space-between; align-items: center; padding: 24px; }
-      .status-text { text-align: left; }
-      .action-btn { width: auto; padding: 12px 24px; }
-      .stats-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
-      .stat-box { padding: 24px; }
-      .stat-time { font-size: 28px; }
-    }
-  </style>
-</head>
-<body>
-
-  <div class="main-container">
-    <div class="top-bar">
-      <div class="user-profile-section">
-        <div class="user-info">
-          <div class="user-avatar" id="userAvatar">Р</div>
-          <div class="user-details">
-            <div class="user-name" id="userName">Завантаження...</div>
-            <div class="user-role-badge" id="userRoleBadge">Завантаження...</div>
-          </div>
-        </div>
-        <button class="settings-action-btn" onclick="openSettingsModal()">⚙️ Налаштування</button>
-      </div>
-
-      <div class="nav-links">
-        <a href="index.html" class="nav-btn active">Панель</a>
-        <a href="leaderboard.html" class="nav-btn">Лідерборд</a>
-        <a href="admin.html" class="nav-btn admin-link-btn" id="adminNavBtn">Керівництво</a>
-        <a href="#" class="nav-btn logout-btn" onclick="logout()">Вийти</a>
-      </div>
-    </div>
-
-    <h1>Панель модерації</h1>
-
-    <div class="status-card">
-      <div class="status-text">
-        Статус: <span id="statusBadge" class="status-badge off">Не на зміні</span>
-      </div>
-      <button id="shiftToggleBtn" class="action-btn btn-start" onclick="toggleShift()">Почати зміну</button>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-title">Сьогодні</div>
-        <div class="stat-date" id="todayDate">----.--.--</div>
-        <div class="stat-time" id="todayTime">00:00:00</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-title">Вчора</div>
-        <div class="stat-date" id="yesterdayDate">----.--.--</div>
-        <div class="stat-time" id="yesterdayTime">00:00:00</div>
-      </div>
-    </div>
-
-    <div class="section-title">Останні зміни</div>
-    <div class="history-list" id="historyList">
-      <div style="color: #8b949e; font-size: 14px;">Завантаження історії...</div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal-card">
-      <div class="modal-title">Налаштування профілю</div>
-      <div class="modal-input-group">
-        <label class="modal-label">Вибрати аватарку з комп'ютера</label>
-        <input type="file" id="avatarFile" class="modal-input" accept="image/*" style="padding: 7px; cursor: pointer;">
-      </div>
-      <div class="modal-input-group">
-        <label class="modal-label">Новий пароль (залиште порожнім, якщо не міняєте)</label>
-        <input type="password" id="passwordInput" class="modal-input" placeholder="Введіть новий пароль">
-      </div>
-      <div class="modal-buttons">
-        <button class="modal-btn btn-cancel" onclick="closeSettingsModal()">Скасувати</button>
-        <button class="modal-btn btn-save" onclick="saveSettings()">Зберегти</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="module">
-    import { getAllShifts, saveShift, getRoleColor } from './data.js';
-
-    let currentUser = JSON.parse(localStorage.getItem('ugta_current_user') || 'null');
-    if (!currentUser) { window.location.href = 'login.html'; }
-
-    const nick = currentUser.nick || currentUser.name || 'Користувач';
-    const server = currentUser.server || '02';
-    const role = currentUser.role || currentUser.status || 'Модератор';
-
-    document.getElementById('userName').textContent = nick;
-    
-    const avatarEl = document.getElementById('userAvatar');
-    const savedAvatar = localStorage.getItem('ugta_avatar_' + nick) || currentUser.avatar;
-    if (savedAvatar) {
-      avatarEl.style.backgroundImage = `url('${savedAvatar}')`;
-      avatarEl.textContent = '';
-    } else {
-      avatarEl.textContent = nick.charAt(0).toUpperCase();
-    }
-    
-    const roleBadge = document.getElementById('userRoleBadge');
-    roleBadge.textContent = `${role} • Сервер ${server}`;
-    roleBadge.style.color = getRoleColor(role);
-
-    const upperRole = role.toUpperCase().trim();
-    const privilegedRoles = ['S.M', 'ЗКТП', 'КТП', 'АДМІНІСТРАТОР', 'КУРАТОР', 'ЗАСНОВНИК', 'КЕРІВНИК', 'ГАЛ. АДМІНІСТРАТОР', 'ГОЛОВНИЙ АДМІНІСТРАТОР'];
-    if (privilegedRoles.some(r => upperRole.includes(r))) {
-      document.getElementById('adminNavBtn').style.display = 'inline-block';
-    }
-
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-
-    document.getElementById('todayDate').textContent = todayStr;
-    document.getElementById('yesterdayDate').textContent = yesterdayStr;
-
-    let isOnDuty = localStorage.getItem('ugta_is_on_duty_' + nick) === 'true';
-    let shiftStartTime = parseInt(localStorage.getItem('ugta_shift_start_' + nick) || '0');
-
-    const statusBadge = document.getElementById('statusBadge');
-    const shiftToggleBtn = document.getElementById('shiftToggleBtn');
-
-    function updateShiftUI() {
-      if (isOnDuty) {
-        statusBadge.textContent = 'На зміні';
-        statusBadge.className = 'status-badge on';
-        shiftToggleBtn.textContent = 'Закінчити зміну';
-        shiftToggleBtn.className = 'action-btn btn-end';
-      } else {
-        statusBadge.textContent = 'Не на зміні';
-        statusBadge.className = 'status-badge off';
-        shiftToggleBtn.textContent = 'Почати зміну';
-        shiftToggleBtn.className = 'action-btn btn-start';
-      }
-    }
-    updateShiftUI();
-
-    window.toggleShift = async function() {
-      const currentTime = Date.now();
-      if (!isOnDuty) {
-        isOnDuty = true;
-        shiftStartTime = currentTime;
-        localStorage.setItem('ugta_is_on_duty_' + nick, 'true');
-        localStorage.setItem('ugta_shift_start_' + nick, shiftStartTime);
-        updateShiftUI();
-      } else {
-        const durationSec = Math.max(1, Math.floor((currentTime - shiftStartTime) / 1000));
-        shiftToggleBtn.disabled = true;
-        shiftToggleBtn.textContent = 'Збереження...';
-
-        try {
-          await saveShift({
-            nick: nick,
-            server: server,
-            role: role,
-            date: todayStr,
-            duration_seconds: durationSec
-          });
-        } catch (error) {
-          console.error("Помилка збереження зміни:", error);
-        } finally {
-          isOnDuty = false;
-          shiftStartTime = 0;
-          localStorage.removeItem('ugta_is_on_duty_' + nick);
-          localStorage.removeItem('ugta_shift_start_' + nick);
-          
-          shiftToggleBtn.disabled = false;
-          updateShiftUI();
-          loadShiftsHistory();
-        }
-      }
-    }
-
-    async function loadShiftsHistory() {
-      try {
-        const allData = await getAllShifts();
-        const shifts = allData.filter(s => s.nick && s.nick.toLowerCase() === nick.toLowerCase());
-        
-        const historyList = document.getElementById('historyList');
-        if (shifts.length === 0) { 
-          historyList.innerHTML = `<div style="color: #8b949e; font-size: 13px;">Ще немає завершених змін.</div>`; 
-        } else {
-          historyList.innerHTML = shifts.slice().reverse().slice(0, 10).map(shift => {
-            const h = Math.floor(shift.duration_seconds / 3600);
-            const m = Math.floor((shift.duration_seconds % 3600) / 60);
-            const s = shift.duration_seconds % 60;
-            return `<div class="history-item"><span class="history-date">Дата: <b>${shift.date}</b></span><span class="history-duration">${h}г ${m}хв ${s}с</span></div>`;
-          }).join('');
-        }
-
-        let todayTotalSec = 0;
-        let yesterdayTotalSec = 0;
-        shifts.forEach(s => {
-          if (s.date === todayStr) todayTotalSec += s.duration_seconds;
-          if (s.date === yesterdayStr) yesterdayTotalSec += s.duration_seconds;
-        });
-
-        if (isOnDuty && shiftStartTime > 0) { 
-          todayTotalSec += Math.floor((Date.now() - shiftStartTime) / 1000); 
-        }
-
-        document.getElementById('todayTime').textContent = formatTime(todayTotalSec);
-        document.getElementById('yesterdayTime').textContent = formatTime(yesterdayTotalSec);
-      } catch (err) {
-        console.error("Помилка завантаження історії змін:", err);
-        document.getElementById('historyList').innerHTML = `<div style="color: #f85149; font-size: 13px;">Помилка завантаження історії.</div>`;
-      }
-    }
-
-    function formatTime(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    window.openSettingsModal = function() {
-      document.getElementById('settingsModal').style.display = 'flex';
-      document.getElementById('avatarFile').value = '';
-      document.getElementById('passwordInput').value = '';
-    }
-
-    window.closeSettingsModal = function() {
-      document.getElementById('settingsModal').style.display = 'none';
-    }
-
-    window.saveSettings = async function() {
-      const fileInput = document.getElementById('avatarFile');
-      const newPassword = document.getElementById('passwordInput').value.trim();
-      const dbClient = supabase.createClient('https://zhvhkbchztcqorocbngv.supabase.co', 'sb_publishable_pv6F4MnwE7AUowAOVddI3A_8TNfwm35');
-
-      const applyChanges = async (avatarData) => {
-        if (avatarData !== undefined) {
-          if (avatarData) {
-            localStorage.setItem('ugta_avatar_' + nick, avatarData);
-            avatarEl.style.backgroundImage = `url('${avatarData}')`;
-            avatarEl.textContent = '';
-          } else {
-            localStorage.removeItem('ugta_avatar_' + nick);
-            avatarEl.style.backgroundImage = 'none';
-            avatarEl.textContent = nick.charAt(0).toUpperCase();
-          }
-        }
-
-        if (newPassword) {
-          const { error } = await dbClient
-            .from('profiles')
-            .update({ password: newPassword })
-            .eq('account_number', currentUser.account_number);
-
-          if (error) {
-            alert('Помилка при збереженні пароля в базі!');
-            console.error(error);
-            return;
-          }
-
-          currentUser.password = newPassword;
-          localStorage.setItem('ugta_current_user', JSON.stringify(currentUser));
-          alert('Пароль та налаштування успішно збережено в базі!');
-        } else {
-          alert('Налаштування успішно збережено!');
-        }
-
-        closeSettingsModal();
-      };
-
-      if (fileInput.files && fileInput.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          applyChanges(e.target.result);
-        };
-        reader.readAsDataURL(fileInput.files[0]);
-      } else {
-        applyChanges(undefined);
-      }
-    }
-
-    window.logout = function() { 
-      localStorage.removeItem('ugta_current_user');
-      window.location.href = 'login.html'; 
-    }
-
-    loadShiftsHistory();
-    setInterval(() => { if (isOnDuty) loadShiftsHistory(); }, 1000);
-  </script>
-</body>
-</html>
+async function init(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session)return loginView();
+ const fresh=!!(session.provider_token&&sessionStorage.getItem('fresh'));
+ if(fresh){sessionStorage.removeItem('fresh');
+  const {error}=await sb.functions.invoke('sync-role',{body:{discord_token:session.provider_token}});
+  if(error){
+   let m=error.message;
+   try{m=(await error.context.json()).error||m}catch{}
+   await sb.auth.signOut();
+   return loginView('Не вдалося перевірити роль ('+m+').');
+  }
+ }
+ const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+ if(!data){await sb.auth.signOut();return loginView('Роль не підтверджено.')}
+ P=data;P.real=P.role_level;P.canShift=P.real===1||(P.beta_level||0)>0;
+ P.beta=(P.beta_level||0)>P.role_level;P.role_level=Math.max(P.role_level,P.beta_level||0);
+ if(!fresh&&Date.now()-new Date(P.checked_at)>864e5){await sb.auth.signOut();return loginView('Роль потрібно підтвердити раз на добу.')}
+ if(P.blocked)return denied('Ваш акаунт заблоковано. Зверніться до адміністрації.');
+ if(P.role_level<1)return denied('На сервері немає ролі модерації. Після отримання ролі увійдіть ще раз.');
+ if(!P.game_nick)return nickView();
+ show();
+}
+function head(){
+ return `<div class="top"><div class="me">${P.avatar_url?`<img src="${esc(P.avatar_url)}" alt="">`:''}${esc(P.game_nick)} ${chip(P.role_level)}${P.beta?'<span class="tag">β</span>':''}${(P.servers||[]).map(n=>sbg(n)).join('')}</div>`+
+ TABS.filter(t=>P.role_level>=t[2]&&(t[0]!=='cab'||P.canShift)).map(t=>`<button class="pill" data-tab="${t[0]}" aria-current="${tab===t[0]}">${t[1]}</button>`).join('')+
+ `<button class="pill" data-a="out">Вийти</button></div>`;
+}
+async function show(){
+ if(tab==='cab'&&!P.canShift)tab='dash';
+ clearInterval(tick);cur=null;
+ const body=await({cab,dash,usr,set}[tab])();
+ $.innerHTML=head()+`<div id="body">${body}</div>`;subscribe();
+ if(cur){tick=setInterval(()=>{const a=document.getElementById('tm');if(!a)return;const s=dur(cur);a.textContent=fmt(s);document.getElementById('td').textContent=fmt(base+s)},1000)}
+}
+async function cab(){
+ const {data:rows,error}=await sb.from('shifts').select('*').eq('user_id',P.id).order('started_at',{ascending:false}).limit(60);
+ if(error)return `<p class="bad">Помилка: ${esc(error.message)}</p>`;
+ const d0=new Date();d0.setHours(0,0,0,0);const y0=new Date(d0);y0.setDate(y0.getDate()-1);
+ cur=rows.find(r=>!r.ended_at)||null;
+ const sum=(a,b)=>rows.filter(r=>r.ended_at&&new Date(r.started_at)>=a&&new Date(r.started_at)<b).reduce((s,r)=>s+dur(r),0);
+ base=sum(d0,new Date(8.64e15));const yest=sum(y0,d0);
+ const last=rows.filter(r=>r.ended_at).slice(0,10).map(r=>`<tr><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td></tr>`).join('');
+ const s=cur?dur(cur):0,opts=P.beta?[1,2,3,4,5,6,7]:(P.servers||[]);
+ return `<h1>Панель модерації</h1><div class="card">Статус: <b class="${cur?'ok':'bad'}">${cur?'На зміні':'Не на зміні'}</b></div>
+ <div class="card"><h2>Зміна</h2><div class="clock" id="tm">${fmt(s)}</div>
+ <p>${cur?`Сервер ${sbg(cur.server)}`:`${opts.length?`<label>Сервер: <select id="srv">${opts.map(n=>`<option value="${n}">Сервер 0${n}</option>`).join('')}</select></label>`:'<span class="bad">Сервер не визначено. Вийдіть і увійдіть ще раз.</span>'}`}</p>
+ <button class="btn ${cur?'red':''}" data-a="shift">${cur?'Завершити зміну':'Почати зміну'}</button></div>
+ <div class="grid"><div class="card"><h2>Сьогодні</h2><span class="mut">${d0.toLocaleDateString('uk')}</span><div class="clock" id="td">${fmt(base+s)}</div></div>
+ <div class="card"><h2>Вчора</h2><span class="mut">${y0.toLocaleDateString('uk')}</span><div class="clock">${fmt(yest)}</div></div></div>
+ <div class="card"><h2>Останні зміни</h2><div class="scroll"><table><tr><th>Дата</th><th>Сервер</th><th>Початок</th><th>Тривалість</th></tr>${last||'<tr><td colspan="4" class="mut">Змін ще немає</td></tr>'}</table></div></div>`;
+}
+let flt=0;
+async function dash(){
+ const d0=new Date();d0.setHours(0,0,0,0);const iso=d0.toISOString();
+ const all=P.beta||P.role_level>=3,mine=all?[1,2,3,4,5,6,7]:(P.servers||[]);
+ if(flt&&!mine.includes(flt))flt=0;
+ const [pr,sh,st]=await Promise.all([
+  sb.from('profiles').select('id,game_nick,discord_name,avatar_url,servers').eq('role_level',1).eq('blocked',false),
+  sb.from('shifts').select('user_id,server,started_at,ended_at').or(`started_at.gte.${iso},ended_at.gte.${iso},ended_at.is.null`),
+  sb.rpc('shift_stats',{p_server:flt})]);
+ if(pr.error||sh.error||st.error)return `<p class="bad">Помилка: ${esc((pr.error||sh.error||st.error).message)}</p>`;
+ const by={};
+ sh.data.filter(r=>!flt||r.server===flt).forEach(r=>{(by[r.user_id]=by[r.user_id]||[]).push(r)});
+ const part=r=>{const s0=Math.max(+new Date(r.started_at),+d0),e=r.ended_at?+new Date(r.ended_at):Date.now();return Math.max(0,Math.floor((e-s0)/1000))};
+ const rows=pr.data.filter(u=>(all||(u.servers||[]).some(n=>mine.includes(n)))).filter(u=>!flt||(u.servers||[]).includes(flt)).map(u=>{
+  const l=(by[u.id]||[]).sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
+  return {u,l,on:l.find(r=>!r.ended_at),tot:l.reduce((s,r)=>s+part(r),0)};
+ }).sort((a,b)=>(!!b.on-!!a.on)||b.tot-a.tot);
+ const online=rows.filter(x=>x.on).length,cnt=rows.reduce((s,x)=>s+x.l.length,0),sum=rows.reduce((s,x)=>s+x.tot,0);
+ const nm=u=>u.game_nick||u.discord_name||'—';
+ rep=`Звіт модерації ${new Date().toLocaleDateString('uk')}\nОнлайн: ${online} з ${rows.length}\n`+rows.map(x=>`${nm(x.u)} — ${x.on?'online':'offline'}, сьогодні ${fmt(x.tot)} (змін: ${x.l.length})`).join('\n');
+ const lst=l=>l.map(r=>`${tm(r.started_at)}–${r.ended_at?tm(r.ended_at):'…'}`).join(', ')||'—';
+ const body=rows.map(x=>`<tr><td><div class="who">${av(x.u)}${esc(nm(x.u))}</div></td><td>${x.on?sbg(x.on.server):(x.u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${x.on?'<span class="st">Online</span>':'<span class="mut">Offline</span>'}</td><td>${fmt(x.tot)}${x.l.length?` <span class="mut">(${x.l.length})</span>`:''}</td><td class="mut">${lst(x.l)}</td></tr>`).join('');
+ const sel=mine.length>1?`<label class="mut">Сервер: <select id="flt"><option value="0">Усі</option>${mine.map(n=>`<option value="${n}" ${n===flt?'selected':''}>0${n}</option>`).join('')}</select></label>`:'';
+ return `<h1>Панель керування</h1><div class="grid">
+ <div class="card"><span class="mut">Модераторів</span><div class="num">${rows.length}</div></div>
+ <div class="card"><span class="mut">Зараз онлайн</span><div class="num">${online}</div></div>
+ <div class="card"><span class="mut">Змін сьогодні</span><div class="num">${cnt}</div></div>
+ <div class="card"><span class="mut">Годин сьогодні</span><div class="num">${hm(sum)}</div></div>
+ <div class="card"><span class="mut">Всього змін</span><div class="num">${st.data[0].total}</div></div>
+ <div class="card"><span class="mut">Середній час зміни</span><div class="num">${hm(st.data[0].avg_sec)}</div></div></div>
+ <div class="card"><h2>Зараз на зміні</h2><div class="scroll"><table><tr><th>Модератор</th><th>Сервер</th><th>Початок</th><th>Тривалість</th></tr>${rows.filter(x=>x.on).map(x=>`<tr><td><div class="who">${av(x.u)}${esc(nm(x.u))}</div></td><td>${sbg(x.on.server)}</td><td>${tm(x.on.started_at)}</td><td data-st="${esc(x.on.started_at)}">${fmt(dur(x.on))}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Зараз нікого немає</td></tr>'}</table></div>
+ <div class="card"><h2>Модератори</h2>${sel}<div class="scroll"><table><tr><th>Модератор</th><th>Сервер</th><th>Статус</th><th>Сьогодні</th><th>Зміни</th></tr>${body||'<tr><td colspan="5" class="mut">Модераторів немає</td></tr>'}</table></div>
+ <p><button class="btn sm" data-a="rep">Копіювати звіт</button> <span class="mut" id="rp"></span></p></div>`;
+}
+async function usr(){
+ const {data,error}=await sb.from('profiles').select('*').order('role_level',{ascending:false});
+ if(error)return `<p class="bad">${esc(error.message)}</p>`;
+ const rows=data.filter(u=>u.role_level>0||u.blocked).map(u=>`<tr><td><div class="who">${av(u)}${esc(u.game_nick||u.discord_name)}</div></td><td>${u.role_level?chip(u.role_level):'—'} ${(u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${u.blocked?'<b class="bad">Заблоковано</b>':'<span class="st">Активний</span>'}</td><td>${u.id!==P.id&&u.role_level<P.role_level?`<button class="btn sm ${u.blocked?'':'red'}" data-blk="${u.id}" data-v="${u.blocked?0:1}">${u.blocked?'Розблокувати':'Заблокувати'}</button>`:''}</td></tr>`).join('');
+ return `<h1>Користувачі</h1><div class="card"><div class="scroll"><table><tr><th>Нік</th><th>Роль у Discord</th><th>Доступ</th><th></th></tr>${rows}</table></div></div>`;
+}
+async function set(){
+ return `<h1>Налаштування</h1><div class="card"><h2>Ролі й доступ</h2><div class="scroll"><table><tr><th>Роль</th><th>Що відкриває</th></tr>
+ ${[1,2,3,4].map(i=>`<tr><td>${RN[i]}</td><td>${['','Кабінет','+ Панель керування','+ Користувачі, блокування','Повний доступ'][i]}</td></tr>`).join('')}</table></div>
+ <p class="mut">Роль перевіряється на сервері при кожному вході. Повторний вхід потрібен раз на добу.</p></div>`;
+}
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+ if(t.dataset.tab){tab=t.dataset.tab;show()}
+ else if(a==='login'){sessionStorage.setItem('fresh','1');await sb.auth.signInWithOAuth({provider:'discord',options:{scopes:'identify guilds guilds.members.read',redirectTo:location.origin+location.pathname}})}
+ else if(a==='out'){await sb.auth.signOut();P=null;clearInterval(tick);unsub();loginView()}
+ else if(a==='nick'){const v=document.getElementById('nick').value.trim();if(!v)return;const {error}=await sb.from('profiles').update({game_nick:v}).eq('id',P.id);if(!error){P.game_nick=v;show()}}
+ else if(a==='shift'){const r=cur?await sb.rpc('end_shift'):await sb.rpc('start_shift',{p_server:+(document.getElementById('srv')||{}).value});if(r.error)alert(r.error.message);show()}
+ else if(a==='rep'){try{await navigator.clipboard.writeText(rep);document.getElementById('rp').textContent='Скопійовано'}catch{document.getElementById('rp').textContent='Не вдалося скопіювати'}}
+ else if(t.dataset.blk){const r=await sb.rpc('set_blocked',{p_user:t.dataset.blk,p_blocked:t.dataset.v==='1'});if(r.error)alert(r.error.message);show()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='flt'){flt=+e.target.value;show()}});
+init();
+</script></body></html>
