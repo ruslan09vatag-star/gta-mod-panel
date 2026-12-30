@@ -36,13 +36,18 @@ select,input{background:var(--card);color:var(--tx);border:1px solid var(--bd);b
 .card{box-shadow:0 6px 18px rgba(0,0,0,.25)}.grid .card{border-top:3px solid var(--ac)}.btn,.pill{transition:filter .15s}.btn:hover,.pill:hover{filter:brightness(1.12)}tr:hover td{background:rgba(255,255,255,.04)}.card>.mut svg{width:18px;height:18px;vertical-align:-3px;margin-right:8px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:600px){.wrap{padding:10px}.me{width:100%;flex-wrap:wrap}.pill{flex:1 1 auto}.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:14px}.num{font-size:22px}.clock{font-size:24px}.btn:not(.sm){width:100%}}
 th{color:var(--alt)}
+.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);max-width:360px;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:4px;margin-bottom:14px}
+.seg span{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--ac);transition:transform .25s}
+.seg[data-i="1"] span{transform:translateX(100%)}.seg[data-i="2"] span{transform:translateX(200%)}
+.seg button{position:relative;background:none;border:0;color:var(--tx);font:inherit;font-weight:600;padding:7px;cursor:pointer}
+tr.mine td{background:rgba(86,106,159,.3)}
 </style></head>
 <body><div class="wrap" id="app"><p class="mut">Завантаження…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
 const sb=supabase.createClient('https://pgloesjvsiegmlxdrkrq.supabase.co','sb_publishable_QWEFupkSzfcMNRknf2akXQ_EpyoAV0d');
 const RN=['','Moderator','Senior Moderator','ЗКТП','КТП'],BD=['','M','S.M','ЗКТП','КТП'];
-const TABS=[['cab','Кабінет',1],['dash','Панель керування',2],['usr','Користувачі',3],['set','Налаштування',4]];
+const TABS=[['cab','Кабінет',1],['top','Лідерборд',1],['dash','Панель керування',2],['usr','Користувачі',3],['set','Налаштування',4]];
 const SV={1:'#f97316',2:'#3b82f6',3:'#22c55e',4:'#eab308',5:'#ec4899',6:'#14b8a6',7:'#a855f7'};
 const RC=[null,{n:'Moderator Discord',c:'#e0783a',i:'✦',ic:'#e0783a'},{n:'Senior Moderator',c:'#5eead4',i:'❖',ic:'#34d399'},{n:'Заступник керівника тех підтримки',c:'#c46fd8',i:'♡',ic:'#f472b6'},{n:'Керівник Тех.Підтримки',c:'#e2c6ee',i:'♡',ic:'#f472b6'}];
 const chip=l=>{const r=RC[l];return r?`<span class="rc"><i style="background:${r.c}"></i>${r.n}<b style="color:${r.ic}">${r.i}</b></span>`:''};
@@ -112,7 +117,7 @@ function head(){
 async function show(){
  if(tab==='cab'&&!P.canShift)tab='dash';
  clearInterval(tick);cur=null;
- const body=await({cab,dash,usr,set}[tab])();
+ const body=await({cab,top,dash,usr,set}[tab])();
  $.innerHTML=head()+`<div id="body">${body}</div>`;subscribe();
  if(cur){tick=setInterval(()=>{const a=document.getElementById('tm');if(!a)return;const s=dur(cur);a.textContent=fmt(s);document.getElementById('td').textContent=fmt(base+today(cur))},1000)}
 }
@@ -133,7 +138,17 @@ async function cab(){
  <div class="card"><h2>Вчора</h2><span class="mut">${y0.toLocaleDateString('uk')}</span><div class="clock">${fmt(yest)}</div></div></div>
  <div class="card"><h2>Останні зміни</h2><div class="scroll"><table><tr><th>Дата</th><th>Сервер</th><th>Початок</th><th>Тривалість</th></tr>${last||'<tr><td colspan="4" class="mut">Змін ще немає</td></tr>'}</table></div></div>`;
 }
-let flt=0;
+let flt=0,per='day';
+const PER=[['day','День'],['week','Тиждень'],['month','Місяць']];
+async function topRows(){
+ const {data,error}=await sb.rpc('leaderboard',{p_period:per});
+ if(error)return `<p class="bad">Помилка: ${esc(error.message)}</p>`;
+ const rows=data.map((u,i)=>`<tr class="${u.user_id===P.id?'mine':''}"><td>${u.total_sec>0&&i<3?['🥇','🥈','🥉'][i]:i+1}</td><td><div class="who">${av({avatar_url:u.avatar_url,game_nick:u.nick})}${esc(u.nick||'—')}</div></td><td>${(u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${hm(u.total_sec)}</td><td>${u.shift_count}</td></tr>`).join('');
+ return `<div class="scroll"><table><tr><th>Місце</th><th>Модератор</th><th>Сервер</th><th>Час</th><th>Змін</th></tr>${rows||'<tr><td colspan="5" class="mut">Модераторів ще немає</td></tr>'}</table></div>`;
+}
+async function top(){
+ return `<h1>Лідерборд</h1><div class="card"><div class="seg" data-i="${PER.findIndex(x=>x[0]===per)}"><span></span>${PER.map(x=>`<button data-per="${x[0]}" aria-pressed="${x[0]===per}">${x[1]}</button>`).join('')}</div><div id="lb">${await topRows()}</div></div>`;
+}
 async function dash(){
  const d0=new Date();d0.setHours(0,0,0,0);const iso=d0.toISOString();
  const all=P.beta||P.role_level>=3,mine=all?[1,2,3,4,5,6,7]:(P.servers||[]);
@@ -180,7 +195,8 @@ async function set(){
 }
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
- if(t.dataset.tab){tab=t.dataset.tab;show()}
+ if(t.dataset.per){per=t.dataset.per;const g=t.parentElement,w=per;g.dataset.i=PER.findIndex(x=>x[0]===w);g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));const h=await topRows(),el=document.getElementById('lb');if(el&&per===w)el.innerHTML=h}
+ else if(t.dataset.tab){tab=t.dataset.tab;show()}
  else if(a==='login'){sessionStorage.setItem('fresh','1');await sb.auth.signInWithOAuth({provider:'discord',options:{scopes:'identify guilds guilds.members.read',redirectTo:location.origin+location.pathname}})}
  else if(a==='out'){await sb.auth.signOut();P=null;clearInterval(tick);unsub();loginView()}
  else if(a==='nick'){const v=document.getElementById('nick').value.trim();if(!v)return;const {error}=await sb.from('profiles').update({game_nick:v}).eq('id',P.id);if(!error){P.game_nick=v;show()}}
