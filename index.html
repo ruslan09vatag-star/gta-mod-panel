@@ -120,10 +120,10 @@ async function cab(){
  const sum=(a,b)=>rows.filter(r=>r.ended_at).reduce((s,r)=>s+Math.max(0,Math.floor((Math.min(new Date(r.ended_at),b)-Math.max(new Date(r.started_at),a))/1000)),0);
  base=sum(d0,new Date(8.64e15));let yest=sum(y0,d0);if(cur)yest+=Math.max(0,Math.floor((d0-Math.max(new Date(cur.started_at),y0))/1000));
  const last=rows.filter(r=>r.ended_at).slice(0,10).map(r=>`<tr><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td></tr>`).join('');
- const s=cur?dur(cur):0,opts=P.beta?[1,2,3,4,5,6,7]:(P.servers||[]);
+ const s=cur?dur(cur):0,opts=(P.servers||[]).length?P.servers:(P.beta?[1,2,3,4,5,6,7]:[]);
  return `<h1>Панель модерації</h1><div class="card">Статус: <b class="${cur?'ok':'bad'}">${cur?'На зміні':'Не на зміні'}</b></div>
  <div class="card"><h2>Зміна</h2><div class="clock" id="tm">${fmt(s)}</div>
- <p>${cur?`Сервер ${sbg(cur.server)}`:`${opts.length?`<label>Сервер: <select id="srv">${opts.map(n=>`<option value="${n}">Сервер 0${n}</option>`).join('')}</select></label>`:'<span class="bad">Сервер не визначено. Вийдіть і увійдіть ще раз.</span>'}`}</p>
+ <p>${cur?`Сервер ${sbg(cur.server)}`:`${opts.length===1?`Сервер ${sbg(opts[0])}<input type="hidden" id="srv" value="${opts[0]}">`:opts.length?`<label>Сервер: <select id="srv">${opts.map(n=>`<option value="${n}">Сервер 0${n}</option>`).join('')}</select></label>`:'<span class="bad">Сервер не визначено. Вийдіть і увійдіть ще раз.</span>'}`}</p>
  <button class="btn ${cur?'red':''}" data-a="shift">${cur?'Завершити зміну':'Почати зміну'}</button></div>
  <div class="grid"><div class="card"><h2>Сьогодні</h2><span class="mut">${d0.toLocaleDateString('uk')}</span><div class="clock" id="td">${fmt(base+(cur?today(cur):0))}</div></div>
  <div class="card"><h2>Вчора</h2><span class="mut">${y0.toLocaleDateString('uk')}</span><div class="clock">${fmt(yest)}</div></div></div>
