@@ -117,7 +117,7 @@ function head(){
 async function show(){
  if(tab==='cab'&&!P.canShift)tab='dash';
  clearInterval(tick);cur=null;
- const body=await({cab,top,dash,usr,set}[tab])();
+ const body=await({cab,top:lead,dash,usr,set}[tab])();
  $.innerHTML=head()+`<div id="body">${body}</div>`;subscribe();
  if(cur){tick=setInterval(()=>{const a=document.getElementById('tm');if(!a)return;const s=dur(cur);a.textContent=fmt(s);document.getElementById('td').textContent=fmt(base+today(cur))},1000)}
 }
@@ -146,7 +146,7 @@ async function topRows(){
  const rows=data.map((u,i)=>`<tr class="${u.user_id===P.id?'mine':''}"><td>${u.total_sec>0&&i<3?['🥇','🥈','🥉'][i]:i+1}</td><td><div class="who">${av({avatar_url:u.avatar_url,game_nick:u.nick})}${esc(u.nick||'—')}</div></td><td>${(u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${hm(u.total_sec)}</td><td>${u.shift_count}</td></tr>`).join('');
  return `<div class="scroll"><table><tr><th>Місце</th><th>Модератор</th><th>Сервер</th><th>Час</th><th>Змін</th></tr>${rows||'<tr><td colspan="5" class="mut">Модераторів ще немає</td></tr>'}</table></div>`;
 }
-async function top(){
+async function lead(){
  return `<h1>Лідерборд</h1><div class="card"><div class="seg" data-i="${PER.findIndex(x=>x[0]===per)}"><span></span>${PER.map(x=>`<button data-per="${x[0]}" aria-pressed="${x[0]===per}">${x[1]}</button>`).join('')}</div><div id="lb">${await topRows()}</div></div>`;
 }
 async function dash(){
