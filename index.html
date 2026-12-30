@@ -41,13 +41,14 @@ th{color:var(--alt)}
 .seg[data-i="1"] span{transform:translateX(100%)}.seg[data-i="2"] span{transform:translateX(200%)}
 .seg button{position:relative;background:none;border:0;color:var(--tx);font:inherit;font-weight:600;padding:7px;cursor:pointer}
 tr.mine td{background:rgba(86,106,159,.3)}
+textarea{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:inherit}
 </style></head>
 <body><div class="wrap" id="app"><p class="mut">Завантаження…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
 const sb=supabase.createClient('https://pgloesjvsiegmlxdrkrq.supabase.co','sb_publishable_QWEFupkSzfcMNRknf2akXQ_EpyoAV0d');
 const RN=['','Moderator','Senior Moderator','ЗКТП','КТП'],BD=['','M','S.M','ЗКТП','КТП'];
-const TABS=[['cab','Кабінет',1],['top','Лідерборд',1],['dash','Панель керування',2],['usr','Користувачі',3],['set','Налаштування',4]];
+const TABS=[['cab','Кабінет',1],['top','Лідерборд',1],['dash','Панель керування',2],['usr','Користувачі',3]];
 const SV={1:'#f97316',2:'#3b82f6',3:'#22c55e',4:'#eab308',5:'#ec4899',6:'#14b8a6',7:'#a855f7'};
 const RC=[null,{n:'Moderator Discord',c:'#e0783a',i:'✦',ic:'#e0783a'},{n:'Senior Moderator',c:'#5eead4',i:'❖',ic:'#34d399'},{n:'Заступник керівника тех підтримки',c:'#c46fd8',i:'♡',ic:'#f472b6'},{n:'Керівник Тех.Підтримки',c:'#e2c6ee',i:'♡',ic:'#f472b6'}];
 const chip=l=>{const r=RC[l];return r?`<span class="rc"><i style="background:${r.c}"></i>${r.n}<b style="color:${r.ic}">${r.i}</b></span>`:''};
@@ -117,7 +118,7 @@ function head(){
 async function show(){
  if(tab==='cab'&&!P.canShift)tab='dash';
  clearInterval(tick);cur=null;
- const body=await({cab,top:lead,dash,usr,set}[tab])();
+ const body=await({cab,top:lead,dash,usr}[tab])();
  $.innerHTML=head()+`<div id="body">${body}</div>`;subscribe();
  if(cur){tick=setInterval(()=>{const a=document.getElementById('tm');if(!a)return;const s=dur(cur);a.textContent=fmt(s);document.getElementById('td').textContent=fmt(base+today(cur))},1000)}
 }
@@ -134,11 +135,23 @@ async function cab(){
  <div class="card"><h2>Зміна</h2><div class="clock" id="tm">${fmt(s)}</div>
  <p>${cur?`Сервер ${sbg(cur.server)}`:`${opts.length===1?`Сервер ${sbg(opts[0])}<input type="hidden" id="srv" value="${opts[0]}">`:opts.length?`<label>Сервер: <select id="srv">${opts.map(n=>`<option value="${n}">Сервер 0${n}</option>`).join('')}</select></label>`:'<span class="bad">Сервер не визначено. Вийдіть і увійдіть ще раз.</span>'}`}</p>
  <button class="btn ${cur?'red':''}" data-a="shift">${cur?'Завершити зміну':'Почати зміну'}</button></div>
+ ${await inactBox()}
  <div class="grid"><div class="card"><h2>Сьогодні</h2><span class="mut">${d0.toLocaleDateString('uk')}</span><div class="clock" id="td">${fmt(base+(cur?today(cur):0))}</div></div>
  <div class="card"><h2>Вчора</h2><span class="mut">${y0.toLocaleDateString('uk')}</span><div class="clock">${fmt(yest)}</div></div></div>
  <div class="card"><h2>Останні зміни</h2><div class="scroll"><table><tr><th>Дата</th><th>Сервер</th><th>Початок</th><th>Тривалість</th></tr>${last||'<tr><td colspan="4" class="mut">Змін ще немає</td></tr>'}</table></div></div>`;
 }
-let flt=0,per='day';
+let flt=0,per='day',io=false,rf='',rt='',rhtml='';
+const ymd=d=>d.toLocaleDateString('sv');
+const dm=x=>x.split('-').reverse().join('.');
+const STS={pending:'На розгляді',approved:'Прийнято',rejected:'Відхилено'};
+const span=i=>i.d_from===i.d_to?dm(i.d_from):dm(i.d_from)+' – '+dm(i.d_to);
+async function inactBox(){
+ const {data}=await sb.from('inactivity').select('*').eq('user_id',P.id).order('created_at',{ascending:false}).limit(10);
+ const t=ymd(new Date());
+ return `<div class="card"><button class="btn sm" data-a="io">Неактив</button>
+ ${io?`<p><label>З <input type="date" id="i1" value="${t}"></label> <label>по <input type="date" id="i2" value="${t}"></label></p><p><textarea id="ir" maxlength="500" rows="3" placeholder="Причина" style="width:100%"></textarea></p><button class="btn" data-a="isend">Передати СМу</button>`:''}
+ ${(data||[]).length?`<div class="scroll"><table><tr><th>Дати</th><th>Причина</th><th>Статус</th></tr>${data.map(i=>`<tr><td>${span(i)}</td><td>${esc(i.reason)}</td><td>${STS[i.status]}</td></tr>`).join('')}</table></div>`:''}</div>`;
+}
 const PER=[['day','День'],['week','Тиждень'],['month','Місяць']];
 async function topRows(){
  const {data,error}=await sb.rpc('leaderboard',{p_period:per});
@@ -167,7 +180,9 @@ async function dash(){
  }).sort((a,b)=>(!!b.on-!!a.on)||b.tot-a.tot);
  const online=rows.filter(x=>x.on).length,cnt=rows.reduce((s,x)=>s+x.l.length,0),sum=rows.reduce((s,x)=>s+x.tot,0);
  const nm=u=>u.game_nick||u.discord_name||'—';
- rep=`Звіт модерації ${new Date().toLocaleDateString('uk')}\nОнлайн: ${online} з ${rows.length}\n`+rows.map(x=>`${nm(x.u)} — ${x.on?'online':'offline'}, сьогодні ${fmt(x.tot)} (змін: ${x.l.length})`).join('\n');
+ const req=await sb.from('inactivity').select('*, profiles!inactivity_user_id_fkey(game_nick,servers)').eq('status','pending').neq('user_id',P.id).order('created_at');
+ const reqs=(req.data||[]).filter(i=>!flt||(i.profiles?.servers||[]).includes(flt)).map(i=>`<tr><td>${esc(i.profiles?.game_nick||'—')}</td><td>${span(i)}</td><td>${esc(i.reason)}</td><td><button class="btn sm" data-dec="${i.id}" data-v="1">Прийняти</button> <button class="btn sm red" data-dec="${i.id}" data-v="0">Відхилити</button></td></tr>`).join('');
+ if(!rf){const w=new Date();w.setDate(w.getDate()-(w.getDay()+6)%7);rf=ymd(w);rt=ymd(new Date())}
  const lst=l=>l.map(r=>`${tm(r.started_at)}–${r.ended_at?tm(r.ended_at):'…'}`).join(', ')||'—';
  const body=rows.map(x=>`<tr><td><div class="who">${av(x.u)}${esc(nm(x.u))}</div></td><td>${x.on?sbg(x.on.server):(x.u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${x.on?'<span class="st">Online</span>':'<span class="mut">Offline</span>'}</td><td>${fmt(x.tot)}${x.l.length?` <span class="mut">(${x.l.length})</span>`:''}</td><td class="mut">${lst(x.l)}</td></tr>`).join('');
  const sel=mine.length>1?`<label class="mut">Сервер: <select id="flt"><option value="0">Усі</option>${mine.map(n=>`<option value="${n}" ${n===flt?'selected':''}>0${n}</option>`).join('')}</select></label>`:'';
@@ -179,19 +194,15 @@ async function dash(){
  <div class="card"><span class="mut"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>Всього змін</span><div class="num">${st.data[0].total}</div></div>
  <div class="card"><span class="mut"><svg viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10s10 4 10 10"/></svg>Середній час зміни</span><div class="num">${hm(st.data[0].avg_sec)}</div></div></div>
  <div class="card"><h2>Зараз на зміні</h2><div class="scroll"><table><tr><th>Модератор</th><th>Сервер</th><th>Початок</th><th>Тривалість</th></tr>${rows.filter(x=>x.on).map(x=>`<tr><td><div class="who">${av(x.u)}${esc(nm(x.u))}</div></td><td>${sbg(x.on.server)}</td><td>${tm(x.on.started_at)}</td><td data-st="${esc(x.on.started_at)}">${fmt(dur(x.on))}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Зараз нікого немає</td></tr>'}</table></div>
- <div class="card"><h2>Модератори</h2>${sel}<div class="scroll"><table><tr><th>Модератор</th><th>Сервер</th><th>Статус</th><th>Сьогодні</th><th>Зміни</th></tr>${body||'<tr><td colspan="5" class="mut">Модераторів немає</td></tr>'}</table></div>
- <p><button class="btn sm" data-a="rep">Копіювати звіт</button> <span class="mut" id="rp"></span></p></div>`;
+ <div class="card"><h2>Модератори</h2>${sel}<div class="scroll"><table><tr><th>Модератор</th><th>Сервер</th><th>Статус</th><th>Сьогодні</th><th>Зміни</th></tr>${body||'<tr><td colspan="5" class="mut">Модераторів немає</td></tr>'}</table></div></div>
+ <div class="card"><h2>Заявки на неактив</h2>${reqs?`<div class="scroll"><table><tr><th>Модератор</th><th>Дати</th><th>Причина</th><th></th></tr>${reqs}</table></div>`:'<span class="mut">Нових заявок немає</span>'}</div>
+ <div class="card"><h2>Звіт за період</h2><p><label>З <input type="date" id="rf" value="${rf}"></label> <label>по <input type="date" id="rt" value="${rt}"></label></p><p class="mut">Норма: від 1 год за день. Перенорма: від 2,5 год.</p><button class="btn sm" data-a="mk">Сформувати</button><div id="rbox">${rhtml}</div></div>`;
 }
 async function usr(){
  const {data,error}=await sb.from('profiles').select('*').order('role_level',{ascending:false});
  if(error)return `<p class="bad">${esc(error.message)}</p>`;
  const rows=data.filter(u=>u.role_level>0||u.blocked).map(u=>`<tr><td><div class="who">${av(u)}${esc(u.game_nick||u.discord_name)}</div></td><td>${u.role_level?chip(u.role_level):'—'} ${(u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${u.blocked?'<b class="bad">Заблоковано</b>':'<span class="st">Активний</span>'}</td><td>${u.id!==P.id&&u.role_level<P.role_level?`<button class="btn sm ${u.blocked?'':'red'}" data-blk="${u.id}" data-v="${u.blocked?0:1}">${u.blocked?'Розблокувати':'Заблокувати'}</button>`:''}</td></tr>`).join('');
  return `<h1>Користувачі</h1><div class="card"><div class="scroll"><table><tr><th>Нік</th><th>Роль у Discord</th><th>Доступ</th><th></th></tr>${rows}</table></div></div>`;
-}
-async function set(){
- return `<h1>Налаштування</h1><div class="card"><h2>Ролі й доступ</h2><div class="scroll"><table><tr><th>Роль</th><th>Що відкриває</th></tr>
- ${[1,2,3,4].map(i=>`<tr><td>${RN[i]}</td><td>${['','Кабінет','+ Панель керування','+ Користувачі, блокування','Повний доступ'][i]}</td></tr>`).join('')}</table></div>
- <p class="mut">Роль перевіряється на сервері при кожному вході. Повторний вхід потрібен раз на добу.</p></div>`;
 }
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
@@ -201,9 +212,17 @@ document.addEventListener('click',async e=>{
  else if(a==='out'){await sb.auth.signOut();P=null;clearInterval(tick);unsub();loginView()}
  else if(a==='nick'){const v=document.getElementById('nick').value.trim();if(!v)return;const {error}=await sb.from('profiles').update({game_nick:v}).eq('id',P.id);if(!error){P.game_nick=v;show()}}
  else if(a==='shift'){t.disabled=true;const r=cur?await sb.rpc('end_shift'):await sb.rpc('start_shift',{p_server:+(document.getElementById('srv')||{}).value});if(r.error)alert(r.error.message);show()}
+ else if(a==='io'){io=!io;show()}
+ else if(a==='isend'){const f=document.getElementById('i1').value,to=document.getElementById('i2').value,why=document.getElementById('ir').value.trim();if(!f||!to||to<f||why.length<3)return alert('Перевірте дати та вкажіть причину.');t.disabled=true;const x=await sb.from('inactivity').insert({d_from:f,d_to:to,reason:why});if(x.error){t.disabled=false;return alert(x.error.message)}io=false;show()}
+ else if(t.dataset.dec){t.disabled=true;const x=await sb.rpc('decide_inactivity',{p_id:+t.dataset.dec,p_ok:t.dataset.v==='1'});if(x.error)alert(x.error.message);rhtml='';show()}
+ else if(a==='mk'){if(!rf||!rt||rt<rf||(new Date(rt)-new Date(rf))/864e5>92)return alert('Оберіть період до 3 місяців.');const x=await sb.rpc('period_report',{p_from:rf,p_to:rt,p_server:flt});if(x.error)return alert(x.error.message);
+  const n=x.data.reduce((s,u)=>s+u.norm,0),o=x.data.reduce((s,u)=>s+u.over_norm,0);
+  rep=`Звіт модерації ${dm(rf)} – ${dm(rt)}${flt?' (сервер 0'+flt+')':''}\nНорм: ${n}, перенорм: ${o}\n`+x.data.map(u=>`${u.nick} — норм: ${u.norm}, перенорм: ${u.over_norm}, час: ${hm(u.total_sec)}${u.off_days?`, неактив: ${u.off_days} дн. (${u.reasons})`:''}`).join('\n');
+  rhtml=`<p><b>Норм: ${n} · Перенорм: ${o}</b></p><div class="scroll"><table><tr><th>Модератор</th><th>Норм</th><th>Перенорм</th><th>Час</th><th>Неактив</th></tr>${x.data.map(u=>`<tr><td>${esc(u.nick)}</td><td>${u.norm}</td><td>${u.over_norm}</td><td>${hm(u.total_sec)}</td><td>${u.off_days?u.off_days+' дн. · '+esc(u.reasons):'—'}</td></tr>`).join('')}</table></div><button class="btn sm" data-a="rep">Копіювати звіт</button> <span class="mut" id="rp"></span>`;
+  document.getElementById('rbox').innerHTML=rhtml}
  else if(a==='rep'){try{await navigator.clipboard.writeText(rep);document.getElementById('rp').textContent='Скопійовано'}catch{document.getElementById('rp').textContent='Не вдалося скопіювати'}}
  else if(t.dataset.blk){const r=await sb.rpc('set_blocked',{p_user:t.dataset.blk,p_blocked:t.dataset.v==='1'});if(r.error)alert(r.error.message);show()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='flt'){flt=+e.target.value;show()}});
+document.addEventListener('change',e=>{if(e.target.id==='rf'){rf=e.target.value;rhtml=''}if(e.target.id==='rt'){rt=e.target.value;rhtml=''}if(e.target.id==='flt'){flt=+e.target.value;rhtml='';show()}});
 init();
 </script></body></html>
