@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Montserrat",sy
 h1{font-size:24px;margin:8px 0 14px}h2{font-size:17px;margin:0 0 10px}
 .mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
-.me{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;font-weight:600}
+.me{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;font-weight:600;max-width:100%;min-width:0;overflow-wrap:anywhere}
 .me img{width:26px;height:26px;border-radius:50%}
 .tag{font-size:12px;background:var(--hd);border:1px solid var(--bd);border-radius:8px;padding:1px 8px}
 .pill{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
@@ -62,7 +62,7 @@ const dur=r=>Math.max(0,Math.floor(((r.ended_at?new Date(r.ended_at):Date.now())
 const today=r=>Math.max(0,Math.floor((Date.now()-Math.max(new Date(r.started_at),new Date().setHours(0,0,0,0)))/1000));
 const hm=s=>`${s/3600|0} год. ${pad(s%3600/60|0)} хв.`;
 const dayTot=(l,d)=>{const a=new Date(d);a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+1);return l.reduce((t,r)=>t+Math.max(0,(Math.min(r.ended_at?new Date(r.ended_at):Date.now(),b)-Math.max(new Date(r.started_at),a))/1000),0)};
-const norm=s=>s>=9000?'<span class="st">Перенорма</span>':s>=3600?'<span class="st">Норма</span>':'<b class="bad">Не виконав</b>';
+const norm=(s,d)=>s>=9000?'<span class="st">Перенорма</span>':s>=3600?'<span class="st">Норма</span>':new Date(d).toDateString()===new Date().toDateString()?'<span class="mut">День триває</span>':'<b class="bad">Не виконав</b>';
 const tm=d=>new Date(d).toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'});
 const av=u=>u&&u.avatar_url?`<img class="av" src="${esc(u.avatar_url)}" alt="">`:`<span class="av">${esc(((u&&(u.game_nick||u.discord_name))||'?')[0].toUpperCase())}</span>`;
 let ch=null,lt=null,lv=null;
@@ -119,10 +119,13 @@ function head(){
  TABS.filter(t=>P.role_level>=t[2]&&(t[0]!=='cab'||P.canShift)).map(t=>`<button class="pill" data-tab="${t[0]}" aria-current="${tab===t[0]}">${t[1]}</button>`).join('')+
  `<button class="pill" data-a="out">Вийти</button></div>`;
 }
+let seq=0;
 async function show(){
+ const my=++seq;
  if(tab==='cab'&&!P.canShift)tab='dash';
  clearInterval(tick);cur=null;
  const body=await({cab,top:lead,dash,usr}[tab])();
+ if(my!==seq||!P)return;
  $.innerHTML=head()+`<div id="body">${body}</div>`;subscribe();
  if(cur){tick=setInterval(()=>{const a=document.getElementById('tm');if(!a)return;const s=dur(cur);a.textContent=fmt(s);document.getElementById('td').textContent=fmt(base+today(cur))},1000)}
 }
@@ -133,7 +136,7 @@ async function cab(){
  cur=rows.find(r=>!r.ended_at)||null;
  const sum=(a,b)=>rows.filter(r=>r.ended_at).reduce((s,r)=>s+Math.max(0,Math.floor((Math.min(new Date(r.ended_at),b)-Math.max(new Date(r.started_at),a))/1000)),0);
  base=sum(d0,new Date(8.64e15));let yest=sum(y0,d0);if(cur)yest+=Math.max(0,Math.floor((d0-Math.max(new Date(cur.started_at),y0))/1000));
- const last=rows.filter(r=>r.ended_at).slice(0,10).map(r=>`<tr><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td><td>${norm(dayTot(rows,r.started_at))}</td></tr>`).join('');
+ const last=rows.filter(r=>r.ended_at).slice(0,10).map(r=>`<tr><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td><td>${norm(dayTot(rows,r.started_at),r.started_at)}</td></tr>`).join('');
  const s=cur?dur(cur):0,opts=(P.servers||[]).length?P.servers:(P.beta?[1,2,3,4,5,6,7]:[]);
  return `<h1>Панель модерації</h1><div class="card">Статус: <b class="${cur?'ok':'bad'}">${cur?'На зміні':'Не на зміні'}</b></div>
  <div class="card"><h2>Зміна</h2><div class="clock" id="tm">${fmt(s)}</div>
@@ -144,14 +147,14 @@ async function cab(){
  <div class="card"><h2>Вчора</h2><span class="mut">${y0.toLocaleDateString('uk')}</span><div class="clock">${fmt(yest)}</div></div></div>
  <div class="card"><h2>Останні зміни</h2><div class="scroll"><table><tr><th>Дата</th><th>Сервер</th><th>Початок</th><th>Тривалість</th><th>За день</th></tr>${last||'<tr><td colspan="5" class="mut">Змін ще немає</td></tr>'}</table></div></div>`;
 }
-let flt=0,per='day',io=false,rf='',rt='',rhtml='';
+let dr={},flt=0,per='day',io=false,rf='',rt='',rhtml='';
 const ymd=d=>d.toLocaleDateString('sv');
 const dm=x=>x.split('-').reverse().join('.');
 const span=i=>i.d_from===i.d_to?dm(i.d_from):dm(i.d_from)+' – '+dm(i.d_to);
 async function inactBox(){
  const t=ymd(new Date());
  return `<div class="card"><button class="btn sm" data-a="io">Неактив</button>
- ${io?`<p><label>З <input type="date" id="i1" value="${t}"></label> <label>по <input type="date" id="i2" value="${t}"></label></p><p><textarea id="ir" maxlength="500" rows="3" placeholder="Причина" style="width:100%"></textarea></p><button class="btn" data-a="isend">Передати S.M</button>`:''}
+ ${io?`<p><label>З <input type="date" id="i1" value="${esc(dr.i1??t)}"></label> <label>по <input type="date" id="i2" value="${esc(dr.i2??t)}"></label></p><p><textarea id="ir" maxlength="500" rows="3" placeholder="Причина" style="width:100%">${esc(dr.ir||'')}</textarea></p><button class="btn" data-a="isend">Передати S.M</button>`:''}
 </div>`;
 }
 const PER=[['day','День'],['week','Тиждень'],['month','Місяць']];
@@ -185,7 +188,7 @@ async function dash(){
  const req=await sb.from('inactivity').select('*, profiles!inactivity_user_id_fkey(game_nick,servers)').gte('d_to',ymd(new Date())).order('d_from');
  const reqs=(req.data||[]).filter(i=>!flt||(i.profiles?.servers||[]).includes(flt)).map(i=>`<tr><td>${esc(i.profiles?.game_nick||'—')}</td><td>${span(i)}</td><td>${esc(i.reason)}</td></tr>`).join('');
  const h=await sb.from('shifts').select('user_id,server,started_at,ended_at').not('ended_at','is',null).order('started_at',{ascending:false}).limit(500);
- const hist=(h.data||[]).filter(r=>(!flt||r.server===flt)&&rows.some(x=>x.u.id===r.user_id)).slice(0,50).map(r=>{const u=rows.find(x=>x.u.id===r.user_id).u;return `<tr><td><div class="who">${av(u)}${esc(nm(u))}</div></td><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td><td>${norm(dayTot(h.data.filter(y=>y.user_id===r.user_id),r.started_at))}</td></tr>`}).join('');
+ const hist=(h.data||[]).filter(r=>(!flt||r.server===flt)&&rows.some(x=>x.u.id===r.user_id)).slice(0,50).map(r=>{const u=rows.find(x=>x.u.id===r.user_id).u;return `<tr><td><div class="who">${av(u)}${esc(nm(u))}</div></td><td>${new Date(r.started_at).toLocaleDateString('uk')}</td><td>${sbg(r.server)}</td><td>${tm(r.started_at)}</td><td>${fmt(dur(r))}</td><td>${norm(dayTot(h.data.filter(y=>y.user_id===r.user_id),r.started_at),r.started_at)}</td></tr>`}).join('');
  if(!rf){const w=new Date();w.setDate(w.getDate()-(w.getDay()+6)%7);rf=ymd(w);rt=ymd(new Date())}
  const lst=l=>l.map(r=>`${tm(r.started_at)}–${r.ended_at?tm(r.ended_at):'…'}`).join(', ')||'—';
  const body=rows.map(x=>`<tr><td><div class="who">${av(x.u)}${esc(nm(x.u))}</div></td><td>${x.on?sbg(x.on.server):(x.u.servers||[]).map(n=>sbg(n)).join('')}</td><td>${x.on?'<span class="st">Online</span>':'<span class="mut">Offline</span>'}</td><td>${fmt(x.tot)}${x.l.length?` <span class="mut">(${x.l.length})</span>`:''}</td><td class="mut">${lst(x.l)}</td></tr>`).join('');
@@ -214,11 +217,11 @@ document.addEventListener('click',async e=>{
  if(t.dataset.per){per=t.dataset.per;const g=t.parentElement,w=per;g.dataset.i=PER.findIndex(x=>x[0]===w);g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));const h=await topRows(),el=document.getElementById('lb');if(el&&per===w)el.innerHTML=h}
  else if(t.dataset.tab){tab=t.dataset.tab;show()}
  else if(a==='login'){sessionStorage.setItem('fresh','1');await sb.auth.signInWithOAuth({provider:'discord',options:{scopes:'identify guilds guilds.members.read',redirectTo:location.origin+location.pathname}})}
- else if(a==='out'){await sb.auth.signOut();P=null;clearInterval(tick);unsub();loginView()}
- else if(a==='nick'){const v=document.getElementById('nick').value.trim();if(!v)return;const {error}=await sb.from('profiles').update({game_nick:v}).eq('id',P.id);if(!error){P.game_nick=v;show()}}
+ else if(a==='out'){await sb.auth.signOut();P=null;seq++;io=false;dr={};rhtml='';rep='';rf='';rt='';tab='cab';clearInterval(tick);unsub();loginView()}
+ else if(a==='nick'){const v=document.getElementById('nick').value.trim();if(!v)return alert('Вкажіть нік у грі.');t.disabled=true;const {error}=await sb.from('profiles').update({game_nick:v}).eq('id',P.id);if(!error){P.game_nick=v;show()}else{t.disabled=false;alert('Не вдалося зберегти нік: '+error.message)}}
  else if(a==='shift'){t.disabled=true;const r=cur?await sb.rpc('end_shift'):await sb.rpc('start_shift',{p_server:+(document.getElementById('srv')||{}).value});if(r.error)alert(r.error.message);show()}
  else if(a==='io'){io=!io;show()}
- else if(a==='isend'){const f=document.getElementById('i1').value,to=document.getElementById('i2').value,why=document.getElementById('ir').value.trim();if(!f||!to||to<f||why.length<3)return alert('Перевірте дати та вкажіть причину.');t.disabled=true;const x=await sb.from('inactivity').insert({d_from:f,d_to:to,reason:why});if(x.error){t.disabled=false;return alert(x.error.message)}io=false;await show();document.querySelector('[data-a="io"]')?.insertAdjacentHTML('afterend',' <span class="st">Передано S.M</span>')}
+ else if(a==='isend'){const f=document.getElementById('i1').value,to=document.getElementById('i2').value,why=document.getElementById('ir').value.trim();if(!f||!to||to<f||why.length<3)return alert('Перевірте дати та вкажіть причину.');if(to<ymd(new Date()))return alert('Неактив не може закінчуватися в минулому.');t.disabled=true;const x=await sb.from('inactivity').insert({d_from:f,d_to:to,reason:why});if(x.error){t.disabled=false;return alert(x.error.message)}io=false;dr={};await show();document.querySelector('[data-a="io"]')?.insertAdjacentHTML('afterend',' <span class="st">Передано S.M</span>')}
  else if(a==='mk'){if(!rf||!rt||rt<rf||(new Date(rt)-new Date(rf))/864e5>92)return alert('Оберіть період до 3 місяців.');const x=await sb.rpc('period_report',{p_from:rf,p_to:rt,p_server:flt});if(x.error)return alert(x.error.message);
   const n=x.data.reduce((s,u)=>s+u.norm,0),o=x.data.reduce((s,u)=>s+u.over_norm,0);
   rep=`Звіт модерації ${dm(rf)} – ${dm(rt)}${flt?' (сервер 0'+flt+')':''}\nНорм: ${n}, перенорм: ${o}, не виконано: ${x.data.reduce((s,u)=>s+u.failed,0)}\n`+x.data.map(u=>`${u.nick} — норм: ${u.norm}, перенорм: ${u.over_norm}, не виконав: ${u.failed}, час: ${hm(u.total_sec)}${u.off_days?`, неактив: ${u.off_days} дн. (${u.reasons})`:''}`).join('\n');
@@ -227,6 +230,7 @@ document.addEventListener('click',async e=>{
  else if(a==='rep'){try{await navigator.clipboard.writeText(rep);document.getElementById('rp').textContent='Скопійовано'}catch{document.getElementById('rp').textContent='Не вдалося скопіювати'}}
  else if(t.dataset.blk){const r=await sb.rpc('set_blocked',{p_user:t.dataset.blk,p_blocked:t.dataset.v==='1'});if(r.error)alert(r.error.message);show()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='rf'){rf=e.target.value;rhtml=''}if(e.target.id==='rt'){rt=e.target.value;rhtml=''}if(e.target.id==='flt'){flt=+e.target.value;rhtml='';show()}});
+document.addEventListener('input',e=>{if(['i1','i2','ir'].includes(e.target.id))dr[e.target.id]=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='rf'||e.target.id==='rt'){if(e.target.id==='rf')rf=e.target.value;else rt=e.target.value;rhtml='';rep='';const b=document.getElementById('rbox');if(b)b.innerHTML=''}if(e.target.id==='flt'){flt=+e.target.value;rhtml='';show()}});
 init();
 </script></body></html>
